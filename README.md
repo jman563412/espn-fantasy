@@ -9,6 +9,8 @@ driven by an AI agent:
 - **Draft bot** (Node + Playwright): sits in ESPN's live draft room and picks from its own rankings (projections,
   positional replacement value, roster rules, and a "wait a round" rule). It survives reconnects, and you can
   rehearse in ESPN mock rooms first.
+- **Red flags** (`red_flags.py`): marks down ESPN's projections for falling real-life usage (carries, targets, snaps,
+  NBA minutes), tough matchups, and teams that are eliminated or locked into their playoff seed.
 - **Lineup guards:** `guard.py` generates a script that checks your starters at set times before kickoff and benches
   anyone ruled out for the best healthy backup. It runs on any machine.
 - **An AI agent skill** (`.claude/skills/espn-fantasy/SKILL.md`, used by Claude Code; `AGENTS.md` points other agents
@@ -47,13 +49,33 @@ default and adjustable:
 | `nfl.keep_streamable_if_ros_beats_fa_per_week` | `2` | ...unless rest-of-season beats the best FA by this × weeks left |
 | `nfl.start_sit_uses_ros` | `false` | start/sit uses this week only |
 | `nfl.qb_count` / `nfl.max_qbs` | `league_majority` / `2` | carry as many QBs as most other teams, capped |
+| `nfl.red_flags` / `nba.red_flags` | on | percentages taken off projections before comparing players (below) |
 | `nba.daily_lineups_start_everyone_playing` | `true` | start everyone who plays each day |
+
+`red_flags` keys (NFL / NBA defaults; percentages add up):
+
+| key | default | what it does |
+|---|---|---|
+| `enabled` | `true` | turn red flags on or off for the sport |
+| `usage_recent_games` | `3` (NFL) | compare the last N games played with the ones before |
+| `usage_min_recent_games` | `3` (NBA) | games needed in the last 15 days, and before them, to judge minutes |
+| `usage_drop_pct` | `25` / `15` | how far usage must fall to be flagged |
+| `usage_min_touch_drop` | `2` (NFL) | ...and by at least this many carries + targets a game |
+| `usage_penalty_pct` | `12` / `10` | taken off for falling usage |
+| `matchup_penalties` | `[[3, 20], [8, 15]]` / `[[3, 8], [8, 5]]` | `[rank, percent]`: 20% off against a top-3 defense, 15% against top-8 |
+| `stakes_penalty_pct` | `8` | taken off when the team is eliminated or locked into its seed |
+| `stakes_reduced_work_pct` | `20` | ...instead, when usage is also falling or he has an injury tag |
+| `max_total_pct` | `40` / `35` | most that can come off one projection |
+
+The penalties are judgment calls, not fitted to past results. ESPN's projections may already include some matchup effect.
+NFL snap counts come from [nflverse](https://github.com/nflverse/nflverse-data) and are cached in `.cache/`.
 
 ## Commands
 
 ```bash
 python3 fa_search.py --week 12 --pos WR --sort proj        # NFL free agents / waivers
 python3 fetch_week.py --week 12                            # NFL matchups and rosters
+python3 red_flags.py nfl --week 12 --pos TE --fa 10        # projections after red flags (or: nba)
 python3 nba.py roster | lineup [--execute] | matchup | fa  # NBA
 python3 nba.py add --add ID [--drop ID] [--waiver] [--execute]
 python3 drop_watch.py --hours 48 [--issue]                 # notable drops (--issue: open a GitHub issue each)

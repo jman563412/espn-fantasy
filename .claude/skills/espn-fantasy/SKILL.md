@@ -29,6 +29,7 @@ Scripts default to the first configured league of each sport. Pass `--league <na
 | NFL matchups and rosters for a week | `python3 fetch_week.py --week N` |
 | NBA roster, today's lineup, matchup | `python3 nba.py roster`, `python3 nba.py lineup`, `python3 nba.py matchup` |
 | NBA free agents | `python3 nba.py fa [--pos C] [--sort auto\|l15\|season\|proj\|games]` |
+| red flags and marked-down projections | `python3 red_flags.py nfl --week N [--pos TE] [--fa 10] [--name X]`, `python3 red_flags.py nba [--day N] [--fa 15]` |
 | notable drops (incl. trade-forced) | `python3 drop_watch.py [--hours 48]` |
 
 For rest-of-season (ROS) projections and anything else, call the API directly (see `docs/espn-api.md`), using
@@ -48,10 +49,34 @@ Writes are lineup changes, adds/drops, waiver claims and trade proposals: the tr
 - Verify every write afterwards (`mTransactions2`, or re-read the roster). `nba.py` writes were the least exercised:
   dry-run first, then confirm the first real one with `nba.py roster`.
 
+## Red flags (`rules.nfl.red_flags`, `rules.nba.red_flags`)
+
+**Run `red_flags.py` before every start/sit, streaming, add/drop or trade recommendation**, covering every candidate
+(`--fa` / `--name` for players not on the roster). Compare players on its `adj` column, not ESPN's raw projection.
+Each flag takes a percentage off; they add up, capped at `max_total_pct`:
+
+- **Usage falling on his real team:** NFL carries + targets or snap share over the last few games against the ones
+  before; NBA minutes over the last 15 days against earlier.
+- **Tough matchup (`matchup_penalties`):** the opponent ranks among the toughest against his position (NFL), or in
+  points allowed per game (NBA, which has no positional ranks). Rank 1 = toughest.
+- **Nothing to play for:** his team is eliminated or locked into its seed. This alone is a small penalty, not a bench
+  order: plenty of players on eliminated teams keep a full role. It grows (`stakes_reduced_work_pct`) with falling
+  usage or an injury tag.
+
+Then:
+- Name every flag on a player you recommend, even when he still comes out ahead. If you go against the `adj` order,
+  give the concrete reason.
+- For players on eliminated or locked teams, search the news for rest or workload plans before lock. The script can't
+  see a coach's announcement, and a confirmed plan to sit or limit him outweighs any number here.
+- For adds/drops and trades, weigh the usage and stakes flags alongside ROS. The matchup flag is about one game only,
+  so leave it out of ROS comparisons.
+- Pass on any `note:` line: it names a check that didn't run. Too few games to judge a trend is not reported.
+- `enabled: false` turns this off for that sport.
+
 ## NFL rules (`rules.nfl`)
 
-- **Close call (`close_call_points`, default 3):** when two start/sit candidates are within this many ESPN projected
-  points, start the one with the steadier, established role. Don't flip weekly on small projection gaps. Default to
+- **Close call (`close_call_points`, default 3):** when two start/sit candidates are within this many projected
+  points after red flags, start the one with the steadier, established role. Don't flip weekly on small projection gaps. Default to
   the established player unless there's a concrete reason (matchup, injury, role change), and say what it is.
   - With `injury_designation_reopens_close_call` (default on): a practice limitation or injury designation after the
     lineup is set reopens the decision. Re-compare before lock; the early-week ranking isn't final.
@@ -59,13 +84,13 @@ Writes are lineup changes, adds/drops, waiver claims and trade proposals: the tr
   ROS projections for every droppable player on the roster and the top free-agent candidates. Pick the drop by lowest
   ROS value, not just "on bye / small role this week". Show the comparison as one small table *before* the first
   recommendation, not after the user asks.
-- **Streaming `streamable_positions` (default QB, K, D/ST):** pick on this week's projection and matchup, using the
-  close-call rule for ties.
+- **Streaming `streamable_positions` (default QB, K, D/ST):** pick on this week's projection after red flags, using
+  the close-call rule for ties.
   - Exception (`keep_streamable_if_ros_beats_fa_per_week`, default 2): don't drop a rostered one whose ROS beats the
     best available free agent's ROS at that position by at least that many points × weeks remaining (≈20 points with
     10 weeks left).
 - **Start/sit (`start_sit_uses_ros`, default false):** between players already on the roster, decide on this week's
-  projection and matchup plus the close-call rule. Never cite ROS for a start/sit.
+  projection after red flags plus the close-call rule. Never cite ROS for a start/sit.
 - **QB count (`qb_count: "league_majority"`, `max_qbs`, default 2):** carry as many QBs as most of the *other* teams in
   that league carry, never more than `max_qbs`. Apply it the same way in every league and recount at each review.
 - **Trades:** 2-for-1 and 1-for-2 are fine in either direction if both sides are equal value. Judge value on ESPN ROS
@@ -77,7 +102,8 @@ Writes are lineup changes, adds/drops, waiver claims and trade proposals: the tr
 
 - **Daily lineups (`daily_lineups_start_everyone_playing`, default on):** NBA lineups lock per player at tip-off and
   scoring periods are days. Each day, start everyone who plays that day. `nba.py lineup` finds the best assignment of
-  who plays to eligible slots, skipping locked players; review it, then `--execute` per `confirm_writes`.
+  who plays to eligible slots, skipping locked players and using values after red flags
+  (they matter when more players have games than there are slots); review it, then `--execute` per `confirm_writes`.
 - **Draft durability (built into `draft/rank_nba.py` and the bot):** a missed game counts as 0 points in early rounds,
   easing linearly to the streamer view by the last round. A roster holds at most IR slots + 1 injury-prone or
   long-term-injured players. Don't justify a pick with "you can stream his missed games."
@@ -115,6 +141,6 @@ python3 guard.py make --week 12 --player <starterId> --backups <id> <id> --check
 
 ## Presenting
 
-- Name players and teams, with each player's projection and status, and the rule behind each recommendation.
-- For any add/drop, show the ROS table. For close calls, show both projections and which way the rule broke the tie.
+- Name players and teams, with each player's projection (raw and after red flags) and status, and the rule behind each recommendation.
+- For any add/drop, show the ROS table. For close calls, show both marked-down projections and which way the rule broke the tie.
 - Say what you couldn't check (stale session, missing projection) instead of guessing.

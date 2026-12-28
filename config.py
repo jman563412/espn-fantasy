@@ -40,10 +40,36 @@ DEFAULTS = {
             # Carry as many QBs as most of the OTHER teams in the league ("league_majority"), never more than max_qbs.
             "qb_count": "league_majority",
             "max_qbs": 2,
+            # Percentages taken off a projection before players are compared (red_flags.py). Flags add up to a cap.
+            "red_flags": {
+                "enabled": True,
+                # Usage: last N games played vs the ones before. Flags carries + targets, or snap share, down this much.
+                "usage_recent_games": 3,
+                "usage_drop_pct": 25,
+                "usage_min_touch_drop": 2,       # ...and carries + targets down by at least this many a game
+                "usage_penalty_pct": 12,
+                # Matchup: [[opponent rank, percent off], ...]; rank 1 = allows the fewest points to the position.
+                "matchup_penalties": [[3, 20], [8, 15]],
+                # Team eliminated or locked into its seed; the second applies with falling usage or an injury tag.
+                "stakes_penalty_pct": 8,
+                "stakes_reduced_work_pct": 20,
+                "max_total_pct": 40,
+            },
         },
         "nba": {
             # Lineups lock per player at tip-off: each day, start everyone who plays that day (nba.py lineup).
             "daily_lineups_start_everyone_playing": True,
+            # As for the NFL, but usage = minutes (last 15 days vs earlier) and matchup = opponent's points allowed.
+            "red_flags": {
+                "enabled": True,
+                "usage_min_recent_games": 3,
+                "usage_drop_pct": 15,
+                "usage_penalty_pct": 10,
+                "matchup_penalties": [[3, 8], [8, 5]],
+                "stakes_penalty_pct": 8,
+                "stakes_reduced_work_pct": 20,
+                "max_total_pct": 35,
+            },
         },
     },
 }
