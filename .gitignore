@@ -27,3 +27,6 @@ drop-watch.yml
 !package.json
 !package-lock.json
 !config.example.json
+
+# red_flags.py snap-count download
+.cache/

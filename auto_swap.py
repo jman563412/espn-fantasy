@@ -4,7 +4,7 @@
 Usage:
     python3 auto_swap.py --week 3 --player 4695883 --backups 4832800 4047650 [--league NAME|ID --team ID] [--dry-run]
 
-Backups are tried in order of this week's ESPN projection (highest first); any backup that is
+Backups are tried in order of this week's ESPN projection after red flags (red_flags.py; highest first); any backup that is
 OUT/DOUBTFUL/IR or already locked is skipped. Uses the ROSTER/LINEUP write documented in NOTES.md.
 """
 import argparse
@@ -13,6 +13,7 @@ import json
 import os
 import urllib.request
 import config
+import red_flags
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COOKIE_FILE = os.path.join(HERE, "cookies.json")
@@ -60,6 +61,15 @@ def proj(player, week):
     return 0.0
 
 
+def red_flag_proj(player, week, check):
+    """Projection after red flags; the plain projection if they can't be worked out (never block a swap on them)."""
+    try:
+        return check.adjusted(player, proj(player, week))
+    except Exception as exc:
+        log(f"  red flags skipped for {player.get('fullName')}: {type(exc).__name__}")
+        return proj(player, week)
+
+
 def main():
     global LEAGUE, TEAM
     ap = argparse.ArgumentParser()
@@ -88,6 +98,9 @@ def main():
     if starter["playerPoolEntry"].get("lineupLocked"):
         return log("starter is locked, too late to swap")
 
+    check = red_flags.Checker("nfl", LEAGUE, args.week)
+    for note in check.notes:
+        log(f"  {note}")
     candidates = []
     for pid in args.backups:
         e = r.get(pid)
@@ -95,9 +108,11 @@ def main():
             continue
         p = e["playerPoolEntry"]["player"]
         ok = e["lineupSlotId"] == 20 and not e["playerPoolEntry"].get("lineupLocked") and p.get("injuryStatus") not in BAD
-        log(f"  backup {p['fullName']}: status={p.get('injuryStatus')} slot={e['lineupSlotId']} proj={proj(p, args.week):.1f} ok={ok}")
+        adj = red_flag_proj(p, args.week, check)
+        log(f"  backup {p['fullName']}: status={p.get('injuryStatus')} slot={e['lineupSlotId']} "
+            f"proj={proj(p, args.week):.1f} after red flags={adj:.1f} ok={ok}")
         if ok:
-            candidates.append((proj(p, args.week), pid, p["fullName"]))
+            candidates.append((adj, pid, p["fullName"]))
     if not candidates:
         return log("no eligible backup, leaving lineup alone")
     _, bid, bname = max(candidates)

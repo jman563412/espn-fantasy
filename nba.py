@@ -21,6 +21,7 @@ import json
 import os
 import urllib.request
 import config
+import red_flags
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COOKIE_FILE = os.path.join(HERE, "cookies.json")
@@ -170,6 +171,8 @@ def cmd_lineup(args):
     day = args.day or today()
     d, team = load(args, day)
     sched = schedule()
+    check = red_flags.Checker("nba", args.league, day)
+    val = lambda p: check.adjusted(p, value(p))  # value after red flags (usage, matchup, nothing to play for)
     counts = d["settings"]["rosterSettings"]["lineupSlotCounts"]
     starters = [int(k) for k, n in sorted(counts.items(), key=lambda kv: int(kv[0])) if int(k) < BENCH for _ in range(n)]
     entries = [e for e in team["roster"]["entries"] if e["lineupSlotId"] != IR]
@@ -185,7 +188,7 @@ def cmd_lineup(args):
     for e in free:
         p = e["playerPoolEntry"]["player"]
         if day in sched.get(p["proTeamId"], {}) and (p.get("injuryStatus") or "ACTIVE") not in BAD:
-            cands.append((value(p), e))
+            cands.append((val(p), e))
     owner = best_lineup(cands, open_slots)
     target = {id(e): open_slots[i] for i, e in owner.items()}
 
@@ -194,19 +197,25 @@ def cmd_lineup(args):
         p = e["playerPoolEntry"]["player"]
         to = target.get(id(e), BENCH)
         if to != BENCH:
-            total += value(p)
+            total += val(p)
         if to != e["lineupSlotId"]:
             moves.append((e, to))
     for e in locked:
         if e["lineupSlotId"] < BENCH:
-            total += value(e["playerPoolEntry"]["player"])
+            total += val(e["playerPoolEntry"]["player"])
     playing = sum(1 for _, e in cands)
     print(f"{team['name']} — day {day}: {playing} healthy players with a game, {len(starters)} starting slots, "
           f"{len(locked)} locked; lineup value ~{total:.1f}")
     for i, s in enumerate(open_slots):
         e = owner.get(i)
         print(f"  {SLOT[s]:<6}{e['playerPoolEntry']['player']['fullName'] if e else '(empty: nobody eligible plays)'}"
-              + (f"  {value(e['playerPoolEntry']['player']):.1f}" if e else ""))
+              + (f"  {val(e['playerPoolEntry']['player']):.1f}" if e else ""))
+    for _, e in cands:
+        flags = check.flags(e["playerPoolEntry"]["player"])
+        if flags:
+            print(f"  red flags, {e['playerPoolEntry']['player']['fullName']}: {red_flags.describe(flags)}")
+    for note in check.notes:
+        print(f"  note: {note}")
     if not moves:
         return print("lineup already optimal, no moves")
     for e, to in moves:

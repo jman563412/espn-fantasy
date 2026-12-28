@@ -86,3 +86,15 @@ Same hosts, paths and transaction format as football, with `games/fba` in place 
 - Stat split ids: `00{yr}` season actual, `01/02/03{yr}` last 7/15/30, `10{yr}` season projection; `appliedAverage` is per game and
   already scored with the league's settings. Raw stat 42 = GP. Pro schedule: `games/fba/seasons/{season}?view=proTeamSchedules_wl`.
 - Draft: `draft/draft.sh nba bot <league> <team>` (reranks with that league's scoring first). `draft/draft.sh nba rank [league]` prints the board.
+
+## Matchups, usage and playoff status (`red_flags.py`)
+
+- `kona_player_info` on a *league* URL also returns `positionAgainstOpponent.positionalRatings[<position id>]
+  .ratingsByOpponent[<pro team id>]` = `{average, rank}`: fantasy points allowed to the position. Rank 1 = fewest. NFL
+  only; `fba` returns no ratings.
+- Football raw stats: 23 rush attempts, 58 targets, 210 games played. Basketball: 40 total minutes, 42 games.
+- Without `filterStatsForTopScoringPeriodIds`, the league URL returned only the current week's stats.
+- Standings (public, no cookies): `site.api.espn.com/apis/v2/sports/{football/nfl|basketball/nba}/standings?level=3`.
+  The `clincher` stat's `displayValue` is `e` eliminated, `x` playoff berth, `z` division (NFL), `*` top seed; absent if
+  undecided. Team IDs match the fantasy API's `proTeamId`. There's no "seed locked" field, so it's worked out from wins.
+- ESPN has no snap counts; nflverse publishes them as CSV.
