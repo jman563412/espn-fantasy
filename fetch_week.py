@@ -10,6 +10,7 @@ import json
 import os
 import urllib.request
 import config
+import injury_feed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COOKIE_FILE = os.path.join(HERE, "cookies.json")
@@ -91,6 +92,7 @@ def show_roster(data, team_id, week):
         print(f"{SLOT.get(e['lineupSlotId'], e['lineupSlotId']):<5} {p['fullName']:<24} "
               f"{p.get('injuryStatus') or '-':<14} proj {proj:>5}  actual {actual:>5}  "
               f"{'LOCKED' if e['playerPoolEntry'].get('lineupLocked') else 'open':<6}  id{e['playerId']}")
+    injury_feed.show([(e["playerId"], e["playerPoolEntry"]["player"]["fullName"]) for e in team["roster"]["entries"]])
 
 
 if __name__ == "__main__":

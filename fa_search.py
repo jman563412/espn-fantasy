@@ -15,6 +15,7 @@ import json
 import os
 import urllib.request
 import config
+import injury_feed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COOKIE_FILE = os.path.join(HERE, "cookies.json")
@@ -112,6 +113,8 @@ def main():
             f"{pos:<4}{p['fullName'][:24]:<25}{status:<10}{p.get('ownership', {}).get('percentOwned', 0):5.0f} {pts}"
             f"{(round(proj['appliedTotal'], 1) if proj else '-')!s:<6} {' '.join(usage)}{inj}  id{p['id']}"
         )
+    if args.name:
+        injury_feed.show([(x["player"]["id"], x["player"]["fullName"]) for x in data["players"]])
 
 
 if __name__ == "__main__":

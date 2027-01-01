@@ -76,6 +76,7 @@ NFL snap counts come from [nflverse](https://github.com/nflverse/nflverse-data) 
 python3 fa_search.py --week 12 --pos WR --sort proj        # NFL free agents / waivers
 python3 fetch_week.py --week 12                            # NFL matchups and scores
 python3 fetch_week.py --week 12 --roster TEAM_ID           # one team's slots, injury statuses, projections, IDs
+python3 injury_feed.py PLAYER_ID ...                       # ESPN's dated injury notes (also in --roster and --name)
 python3 red_flags.py nfl --week 12 --pos TE --fa 10        # projections after red flags (or: nba)
 python3 nba.py roster | lineup [--execute] | matchup | fa  # NBA
 python3 nba.py add --add ID [--drop ID] [--waiver] [--execute]
