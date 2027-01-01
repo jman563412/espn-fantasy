@@ -5,7 +5,9 @@ Usage:
     python3 auto_swap.py --week 3 --player 4695883 --backups 4832800 4047650 [--league NAME|ID --team ID] [--dry-run]
 
 Backups are tried in order of this week's ESPN projection after red flags (red_flags.py; highest first); any backup that is
-OUT/DOUBTFUL/IR or already locked is skipped. Uses the ROSTER/LINEUP write documented in NOTES.md.
+OUT/DOUBTFUL/IR or already locked is skipped. --force swaps a starter who isn't listed OUT, for when something else
+has settled it (the player he was filling in for is active, or ESPN is behind the official inactives).
+Uses the ROSTER/LINEUP write documented in docs/espn-api.md.
 """
 import argparse
 import datetime
@@ -79,6 +81,7 @@ def main():
     ap.add_argument("--league", help="config.json league name or ID (default: first NFL league)")
     ap.add_argument("--team", type=int, help="default: that league's team in config.json")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--force", action="store_true", help="swap even if ESPN doesn't list the starter as OUT")
     ap.add_argument("--test-as-out", action="store_true", help="with --dry-run: pretend the starter is OUT")
     args = ap.parse_args()
     LEAGUE, TEAM = config.cli_league(ap, "nfl", args.league, args.team, need_team=True)
@@ -93,7 +96,7 @@ def main():
     log(f"{sp['fullName']}: status={status} slot={slot} locked={starter['playerPoolEntry'].get('lineupLocked')}")
     if slot in (20, 21):
         return log("already on bench, nothing to do")
-    if status not in BAD and not (args.dry_run and args.test_as_out):
+    if status not in BAD and not args.force and not (args.dry_run and args.test_as_out):
         return log("not OUT, leaving lineup alone")
     if starter["playerPoolEntry"].get("lineupLocked"):
         return log("starter is locked, too late to swap")

@@ -131,8 +131,8 @@ a guard turns itself off.
 **Drop watcher.** Run it hourly, e.g. `17 * * * * cd /path/to/espn-fantasy && python3 drop_watch.py --hours 2`. Add
 `--issue` inside GitHub Actions to get an issue per alert.
 
-`auto_swap.py` and `drop_watch.py` use `ESPN_S2` / `ESPN_SWID` from the environment when set (e.g. secrets on a
-server or in Actions), otherwise `cookies.json`. Generated guards pass the league and team explicitly, so a server
+The Python scripts use `ESPN_S2` / `ESPN_SWID` from the environment when set (e.g. secrets on a server, in Actions or
+in a Claude cloud environment), otherwise `cookies.json`. Generated guards pass the league and team explicitly, so a server
 doesn't need your `config.json`.
 
 ## License

@@ -3,6 +3,7 @@
 
 Usage:
     python3 fetch_week.py --week 1 [--league NAME|ID] [--season YEAR]
+    python3 fetch_week.py --week 1 --roster 7     # one team's slots, injury statuses, projections and locks
 """
 import argparse
 import json
@@ -12,9 +13,13 @@ import config
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COOKIE_FILE = os.path.join(HERE, "cookies.json")
+SLOT = {0: "QB", 2: "RB", 4: "WR", 6: "TE", 16: "D/ST", 17: "K", 20: "BENCH", 21: "IR", 23: "FLEX"}
 
 
 def load_cookies():
+    # servers and cloud runs pass these in the environment; locally fall back to cookies.json
+    if os.environ.get("ESPN_S2") and os.environ.get("ESPN_SWID"):
+        return os.environ["ESPN_S2"], os.environ["ESPN_SWID"]
     with open(COOKIE_FILE) as f:
         c = json.load(f)
     return c["espn_s2"], c["SWID"]
@@ -73,14 +78,33 @@ def summarize(data, week):
     return teams, team_totals, rosters
 
 
+def show_roster(data, team_id, week):
+    team = next((t for t in data["teams"] if t["id"] == team_id), None)
+    if team is None:
+        raise SystemExit(f"no team {team_id} in this league")
+    print(f"=== {team.get('name')} (team {team_id}), week {week} ===")
+    for e in sorted(team["roster"]["entries"], key=lambda e: e["lineupSlotId"]):
+        p = e["playerPoolEntry"]["player"]
+        pts = {s.get("statSourceId"): s.get("appliedTotal") for s in p.get("stats", [])
+               if s.get("scoringPeriodId") == week}
+        actual, proj = (f"{pts[k]:.1f}" if pts.get(k) is not None else "-" for k in (0, 1))
+        print(f"{SLOT.get(e['lineupSlotId'], e['lineupSlotId']):<5} {p['fullName']:<24} "
+              f"{p.get('injuryStatus') or '-':<14} proj {proj:>5}  actual {actual:>5}  "
+              f"{'LOCKED' if e['playerPoolEntry'].get('lineupLocked') else 'open':<6}  id{e['playerId']}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--week", type=int, required=True)
     ap.add_argument("--league", help="config.json league name or ID (default: first NFL league)")
     ap.add_argument("--season", type=int, help="default: config.json season.nfl")
+    ap.add_argument("--roster", type=int, metavar="TEAM", help="show this team's roster instead of the matchups")
     args = ap.parse_args()
     args.league, _ = config.cli_league(ap, "nfl", args.league)
     args.season = args.season or config.season("nfl")
 
     data = fetch(args.league, args.season, args.week)
-    summarize(data, args.week)
+    if args.roster is not None:
+        show_roster(data, args.roster, args.week)
+    else:
+        summarize(data, args.week)

@@ -25,8 +25,11 @@ RUSH_ATT, RECS, TARGETS = "23", "53", "58"
 
 
 def fetch(league_id, season, week, filt):
-    with open(COOKIE_FILE) as f:
-        c = json.load(f)
+    if os.environ.get("ESPN_S2") and os.environ.get("ESPN_SWID"):  # servers and cloud runs
+        c = {"espn_s2": os.environ["ESPN_S2"], "SWID": os.environ["ESPN_SWID"]}
+    else:
+        with open(COOKIE_FILE) as f:
+            c = json.load(f)
     url = (
         f"https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/{season}"
         f"/segments/0/leagues/{league_id}?view=kona_player_info&scoringPeriodId={week}"
