@@ -74,13 +74,17 @@ NFL snap counts come from [nflverse](https://github.com/nflverse/nflverse-data) 
 
 ```bash
 python3 fa_search.py --week 12 --pos WR --sort proj        # NFL free agents / waivers
-python3 fetch_week.py --week 12                            # NFL matchups and rosters
+python3 fetch_week.py --week 12                            # NFL matchups and scores
+python3 fetch_week.py --week 12 --roster TEAM_ID           # one team's slots, injury statuses, projections, IDs
 python3 red_flags.py nfl --week 12 --pos TE --fa 10        # projections after red flags (or: nba)
 python3 nba.py roster | lineup [--execute] | matchup | fa  # NBA
 python3 nba.py add --add ID [--drop ID] [--waiver] [--execute]
 python3 drop_watch.py --hours 48 [--issue]                 # notable drops (--issue: open a GitHub issue each)
 python3 auto_swap.py --week 12 --player ID --backups ID ID --dry-run
 ```
+
+`auto_swap.py` only acts when ESPN lists the starter as OUT or doubtful. Add `--force` to swap him anyway, e.g. when the
+player he was filling in for turns out to be active.
 
 Writes only happen with `--execute` (`nba.py`) or without `--dry-run` (`auto_swap.py`). The agent skill handles
 football lineup, claim and trade transactions per `docs/espn-api.md`.
@@ -124,6 +128,7 @@ Then pick how to run it:
 | Windows (WSL) | Task Scheduler action: `wsl.exe -e /path/to/espn-fantasy/guard_wk12.sh --now` |
 | systemd | a `.timer` with `OnCalendar=2026-11-29 10:45 America/Chicago` running `guard_wk12.sh --now` |
 | GitHub Actions | a `workflow_dispatch`/`schedule` job with `ESPN_S2`/`ESPN_SWID` secrets running the same command; scheduled runs can start very late, so give it a wide margin or trigger it by hand |
+| Claude cloud scheduled task | runs with your computer off and can read the news first: [docs/cloud-checks.md](docs/cloud-checks.md) |
 
 `--shutdown-after` powers the machine off two minutes after the last check (WSL: `shutdown.exe`), so a PC left on for
 a guard turns itself off.
@@ -132,8 +137,8 @@ a guard turns itself off.
 `--issue` inside GitHub Actions to get an issue per alert.
 
 The Python scripts use `ESPN_S2` / `ESPN_SWID` from the environment when set (e.g. secrets on a server, in Actions or
-in a Claude cloud environment), otherwise `cookies.json`. Generated guards pass the league and team explicitly, so a server
-doesn't need your `config.json`.
+in a Claude cloud environment), otherwise `cookies.json`. Generated guards pass the league and team explicitly, so a
+server doesn't need your `config.json`.
 
 ## License
 

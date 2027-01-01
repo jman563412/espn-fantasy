@@ -26,7 +26,8 @@ Scripts default to the first configured league of each sport. Pass `--league <na
 | need | command |
 |---|---|
 | NFL free agents / waivers | `python3 fa_search.py --week N [--pos RB] [--name X] [--sort season\|proj\|owned]` |
-| NFL matchups and rosters for a week | `python3 fetch_week.py --week N` |
+| NFL matchups for a week | `python3 fetch_week.py --week N` |
+| one NFL team's slots, statuses, projections, locks, IDs | `python3 fetch_week.py --week N --roster TEAM_ID` |
 | NBA roster, today's lineup, matchup | `python3 nba.py roster`, `python3 nba.py lineup`, `python3 nba.py matchup` |
 | NBA free agents | `python3 nba.py fa [--pos C] [--sort auto\|l15\|season\|proj\|games]` |
 | red flags and marked-down projections | `python3 red_flags.py nfl --week N [--pos TE] [--fa 10] [--name X]`, `python3 red_flags.py nba [--day N] [--fa 15]` |
@@ -122,6 +123,12 @@ python3 guard.py make --week 12 --player <starterId> --backups <id> <id> --check
   for cron / `at` / Task Scheduler / systemd / GitHub Actions (README → Scheduling).
 - With `confirm_writes: true`, show the user the guard (who it protects, the backups, the times) and get an OK before
   starting it: the guard itself writes unattended. Test it first with `--dry-run` and `--now`.
+- `auto_swap.py --force` swaps a starter ESPN doesn't list as OUT. Use it only once the reason is confirmed (official
+  inactives, or the player he was filling in for is active).
+
+**Cloud checks:** when the user's computer will be off, or the decision needs the news (a guard only sees ESPN's status
+for the starter), offer a Claude cloud scheduled task: setup and prompt template in `docs/cloud-checks.md`. Get an OK for
+each swap a task may make, do a read-only run first, and keep league IDs and player picks in the prompt, not in commits.
 
 ## Drafts (`draft/draft.sh`)
 
